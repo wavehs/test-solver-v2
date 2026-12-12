@@ -139,34 +139,41 @@ Reasoning-модели тратят бюджет токенов на «разм�
 Только Windows. Самый простой путь:
 
 ```bat
-build.bat          :: собрать dist\AI_Assistant.exe
+build.bat          :: собрать dist\AI_Assistant\AI_Assistant.exe
 build.bat clean    :: то же, но с полной очисткой build\ и dist\
 ```
 
 Батник сам создаёт `.venv`, ставит зависимости и PyInstaller, запускает
-`build_exe.py` и открывает папку `dist`. Вручную — то же самое:
+`build_exe.py` и открывает папку с результатом. Вручную — то же самое:
 
 ```bat
 pip install -r requirements.txt pyinstaller
-python build_exe.py
+python build_exe.py            :: папка, быстрый старт (по умолчанию)
+python build_exe.py --onefile  :: один exe, старт медленнее
 ```
 
-Результат — `dist\AI_Assistant.exe` (`--onefile --noconsole`, ~40–60 МБ).
-Рядом кладутся `config.example.json` и ваш `config.json` (если он есть в корне
-проекта), поэтому exe сразу стартует с вашими настройками.
+Два режима сборки:
+
+| Режим | Результат | Старт | Когда |
+|---|---|---|---|
+| `--onedir` (по умолчанию) | `dist\AI_Assistant\` (exe + `_internal`) | ~1 с | повседневное использование |
+| `--onefile` | `dist\AI_Assistant.exe` (~30 МБ) | 2–4 с (распаковка в `%TEMP%`) | нужно «один файл» для переноса |
+
+В обоих режимах рядом с exe кладутся `config.json` и `config.example.json`,
+поэтому приложение сразу стартует с вашими настройками.
 
 > **Parallels / виртуалка:** не собирайте в сетевой папке (`Z:\` — общая папка Mac).
-> PyInstaller на сетевых путях медленный и иногда падает на распаковке onefile.
+> PyInstaller на сетевых путях медленный и иногда падает на распаковке.
 > Скопируйте проект, например, в `C:\test-solver` внутри Windows и собирайте там.
 
-Внутри exe:
+Внутри сборки:
 
 - `customtkinter` собирается с `--collect-all` (иначе пропадут темы и шрифты);
 - `pystray` получает `--hidden-import pystray._win32` (бэкенд выбирается в рантайме);
 - `config.json`, `logs\`, `history.jsonl`, `models_cache.json` всегда лежат
   **рядом с exe**, а не внутри временной папки распаковки.
 
-> `dist\config.json` содержит ваш API-ключ — не выкладывайте папку `dist` целиком
+> `config.json` рядом с exe содержит ваш API-ключ — не выкладывайте сборку целиком
 > в публичный доступ. Для передачи другим используйте `config.example.json`.
 
 ## Проверка модели из консоли

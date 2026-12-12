@@ -73,9 +73,15 @@ echo.
 if errorlevel 1 goto :fail
 
 echo.
+if exist "dist\AI_Assistant\AI_Assistant.exe" (
+    for %%F in ("dist\AI_Assistant\AI_Assistant.exe") do echo Готово: %%~fF  ^(%%~zF байт^)
+    echo Папка dist\AI_Assistant - копируйте её целиком ^(exe + _internal + config.json^).
+    echo Запустите dist\AI_Assistant\AI_Assistant.exe.
+    start "" explorer "dist\AI_Assistant"
+    exit /b 0
+)
 if exist "dist\AI_Assistant.exe" (
     for %%F in ("dist\AI_Assistant.exe") do echo Готово: %%~fF  ^(%%~zF байт^)
-    echo Рядом лежат config.json и config.example.json.
     echo Запустите dist\AI_Assistant.exe.
     start "" explorer "dist"
     exit /b 0

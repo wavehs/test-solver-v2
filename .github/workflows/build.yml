@@ -31,6 +31,6 @@ jobs:
         with:
           name: AI_Assistant_windows
           path: |
-            dist/AI_Assistant.exe
+            dist/AI_Assistant/**
             dist/config.example.json
           if-no-files-found: error

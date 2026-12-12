@@ -1,10 +1,17 @@
 """Сборка AI_Assistant.exe (Windows only) через PyInstaller.
 
-Запуск: `python build_exe.py` (зависимости ставятся только если их реально нет).
+По умолчанию собирается папка (`--onedir`): приложение стартует за ~1 секунду,
+без распаковки во временную папку при каждом запуске.
+
+    python build_exe.py            -> dist\\AI_Assistant\\AI_Assistant.exe
+    python build_exe.py --onefile  -> dist\\AI_Assistant.exe (один файл, старт медленнее)
+
+Зависимости ставятся только если их реально нет.
 """
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import shutil
 import subprocess
@@ -49,32 +56,42 @@ def install_dependencies() -> None:
     )
 
 
-def _prepare_dist() -> Path:
-    """Кладёт в dist/ конфиг, чтобы exe стартовал с настройками."""
-    dist = ROOT / "dist"
+def target_dir(onefile: bool) -> Path:
+    """Куда PyInstaller положит результат.
+
+    * onedir: dist/AI_Assistant/ (exe + _internal)
+    * onefile: dist/
+    """
+    return ROOT / "dist" if onefile else ROOT / "dist" / APP_NAME
+
+
+def _prepare_configs(onefile: bool) -> Path:
+    """Кладёт конфиг рядом с exe — приложение читает его из своей папки."""
+    destination = target_dir(onefile)
     example = ROOT / EXAMPLE_CONFIG
     live = ROOT / "config.json"
-    dist.mkdir(parents=True, exist_ok=True)
+    destination.mkdir(parents=True, exist_ok=True)
+    shown = destination.relative_to(ROOT)
 
     if example.exists():
-        shutil.copy2(example, dist / EXAMPLE_CONFIG)
-        print(f"Скопирован {EXAMPLE_CONFIG} → dist/{EXAMPLE_CONFIG}")
+        shutil.copy2(example, destination / EXAMPLE_CONFIG)
+        print(f"Скопирован {EXAMPLE_CONFIG} → {shown}\\{EXAMPLE_CONFIG}")
     else:
         print(f"ВНИМАНИЕ: {EXAMPLE_CONFIG} не найден — exe стартует с дефолтами.")
 
     if live.exists():
         # Собственный конфиг (с ключом и настройками) — удобнее для локальной сборки.
-        shutil.copy2(live, dist / "config.json")
-        print("Скопирован config.json (ваши настройки) → dist/config.json")
-    elif (dist / "config.json").exists():
-        print("dist/config.json уже есть — оставляю как есть.")
+        shutil.copy2(live, destination / "config.json")
+        print(f"Скопирован config.json (ваши настройки) → {shown}\\config.json")
+    elif (destination / "config.json").exists():
+        print(f"{shown}\\config.json уже есть — оставляю как есть.")
     elif example.exists():
-        shutil.copy2(example, dist / "config.json")
-        print("Создан dist/config.json из примера (своих настроек ещё нет).")
-    return dist
+        shutil.copy2(example, destination / "config.json")
+        print(f"Создан {shown}\\config.json из примера (своих настроек ещё нет).")
+    return destination
 
 
-def build() -> None:
+def build(onefile: bool = False) -> None:
     if sys.platform != "win32":
         print(
             "Сборка поддерживается только на Windows (ожидается .exe).\n"
@@ -94,10 +111,11 @@ def build() -> None:
         if leftover.exists():
             leftover.unlink()
 
-    print(f"Сборка {APP_NAME}.exe ...")
+    mode = "один файл (--onefile)" if onefile else "папка (--onedir, быстрый старт)"
+    print(f"Сборка {APP_NAME}.exe — {mode} ...")
     args = [
         MAIN_SCRIPT,
-        "--onefile",
+        "--onefile" if onefile else "--onedir",
         "--noconsole",
         "--name",
         APP_NAME,
@@ -129,13 +147,24 @@ def build() -> None:
         cwd=str(ROOT),
     )
 
-    dist = _prepare_dist()
-    exe_path = dist / f"{APP_NAME}.exe"
-    if exe_path.exists():
-        print(f"Готово: {exe_path}")
-    else:
-        print("Сборка завершилась, но exe не найден в dist/. Проверьте лог PyInstaller.")
+    destination = _prepare_configs(onefile)
+    exe_path = destination / f"{APP_NAME}.exe"
+    if not exe_path.exists():
+        print(f"Сборка завершилась, но exe не найден в {destination}. Проверьте лог PyInstaller.")
+        raise SystemExit(1)
+
+    print(f"Готово: {exe_path}")
+    if not onefile:
+        total = sum(f.stat().st_size for f in destination.rglob("*") if f.is_file())
+        print(f"Размер папки: {total / 1048576:.1f} МБ (exe + _internal)")
+        print("Для переноса копируйте всю папку dist\\AI_Assistant целиком.")
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description="Собрать AI_Assistant.exe для Windows.")
+    parser.add_argument(
+        "--onefile",
+        action="store_true",
+        help="собрать единый exe (старт медленнее, ~30 МБ)",
+    )
+    build(onefile=parser.parse_args().onefile)
