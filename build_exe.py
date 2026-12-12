@@ -1,10 +1,10 @@
 """Сборка AI_Assistant.exe (Windows only) через PyInstaller.
 
-По умолчанию собирается папка (`--onedir`): приложение стартует за ~1 секунду,
-без распаковки во временную папку при каждом запуске.
+По умолчанию собирается ОДИН файл: dist\\AI_Assistant.exe.
+Опционально — папка (`--onedir`): стартует быстрее, но это много файлов.
 
-    python build_exe.py            -> dist\\AI_Assistant\\AI_Assistant.exe
-    python build_exe.py --onefile  -> dist\\AI_Assistant.exe (один файл, старт медленнее)
+    python build_exe.py            -> dist\\AI_Assistant.exe (один файл)
+    python build_exe.py --onedir   -> dist\\AI_Assistant\\ (папка, быстрый старт)
 
 Зависимости ставятся только если их реально нет.
 """
@@ -22,6 +22,16 @@ APP_NAME = "AI_Assistant"
 MAIN_SCRIPT = "gui_launcher.py"
 EXAMPLE_CONFIG = "config.example.json"
 REQUIRED_MODULES = ("mss", "PIL", "pynput", "pystray", "customtkinter", "dotenv")
+
+# Модули, которые нам не нужны, но PyInstaller их подхватывает.
+# AVIF-кодек Pillow — 7.5 МБ ради формата, который приложение не открывает.
+EXCLUDES = (
+    "PIL._avif",
+    "PIL.AvifImagePlugin",
+    "pydoc_data",
+    "lib2to3",
+    "tkinter.test",
+)
 
 ROOT = Path(__file__).resolve().parent
 
@@ -142,6 +152,8 @@ def build(onefile: bool = False) -> None:
         "--hidden-import",
         "main",
     ]
+    for module in EXCLUDES:
+        args.extend(["--exclude-module", module])
     subprocess.check_call(
         [sys.executable, "-m", "PyInstaller", *args],
         cwd=str(ROOT),
@@ -154,7 +166,12 @@ def build(onefile: bool = False) -> None:
         raise SystemExit(1)
 
     print(f"Готово: {exe_path}")
-    if not onefile:
+    if onefile:
+        stale = ROOT / "dist" / APP_NAME
+        if stale.exists():
+            print(f"Подсказка: старая папка {stale.name} в dist\\ больше не нужна — её можно удалить.")
+        print(f"Размер: {exe_path.stat().st_size / 1048576:.1f} МБ, один файл.")
+    else:
         total = sum(f.stat().st_size for f in destination.rglob("*") if f.is_file())
         print(f"Размер папки: {total / 1048576:.1f} МБ (exe + _internal)")
         print("Для переноса копируйте всю папку dist\\AI_Assistant целиком.")
@@ -163,8 +180,8 @@ def build(onefile: bool = False) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Собрать AI_Assistant.exe для Windows.")
     parser.add_argument(
-        "--onefile",
+        "--onedir",
         action="store_true",
-        help="собрать единый exe (старт медленнее, ~30 МБ)",
+        help="собрать папку dist\\AI_Assistant (быстрый старт, много файлов)",
     )
-    build(onefile=parser.parse_args().onefile)
+    build(onefile=not parser.parse_args().onedir)

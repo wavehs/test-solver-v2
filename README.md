@@ -137,31 +137,34 @@ Reasoning-модели тратят бюджет токенов на «разм�
 
 ## Сборка exe
 
-Только Windows. Самый простой путь:
+Только Windows. По умолчанию собирается **один файл** — `dist\AI_Assistant.exe`:
 
 ```bat
-build.bat          :: собрать dist\AI_Assistant\AI_Assistant.exe
-build.bat clean    :: то же, но с полной очисткой build\ и dist\
+build.bat              :: dist\AI_Assistant.exe (один файл)
+build.bat clean        :: то же, но с очисткой build\ и dist\
+build.bat folder       :: папка dist\AI_Assistant\ (старт быстрее, много файлов)
 ```
 
-Батник сам создаёт `.venv`, ставит зависимости и PyInstaller, запускает
-`build_exe.py` и открывает папку с результатом. Вручную — то же самое:
+Вручную — то же самое:
 
 ```bat
 pip install -r requirements.txt pyinstaller
-python build_exe.py            :: папка, быстрый старт (по умолчанию)
-python build_exe.py --onefile  :: один exe, старт медленнее
+python build_exe.py            :: один exe
+python build_exe.py --onedir   :: папка
 ```
 
-Два режима сборки:
+Два режима:
 
 | Режим | Результат | Старт | Когда |
 |---|---|---|---|
-| `--onedir` (по умолчанию) | `dist\AI_Assistant\` (exe + `_internal`) | ~1 с | повседневное использование |
-| `--onefile` | `dist\AI_Assistant.exe` (~30 МБ) | 2–4 с (распаковка в `%TEMP%`) | нужно «один файл» для переноса |
+| `--onefile` (по умолчанию) | один `AI_Assistant.exe`, ~23 МБ | 2–4 с (распаковка в `%TEMP%`) | «просто один файл», переносить удобно |
+| `--onedir` | папка `dist\AI_Assistant\` (~44 МБ, ~1000 файлов) | ~1 с | повседневная работа, если старт важен |
 
-В обоих режимах рядом с exe кладутся `config.json` и `config.example.json`,
-поэтому приложение сразу стартует с вашими настройками.
+В обоих режимах `config.json`, `logs\`, `history.jsonl`, `models_cache.json`
+создаются **рядом с exe**, а не внутри временной папки распаковки.
+
+Что выкинуто из сборки, чтобы уменьшить размер: AVIF-кодек Pillow (−7.5 МБ),
+`pydoc_data`, `lib2to3`, `tkinter.test`.
 
 > **Parallels / виртуалка:** не собирайте в сетевой папке (`Z:\` — общая папка Mac).
 > PyInstaller на сетевых путях медленный и иногда падает на распаковке.
@@ -170,11 +173,9 @@ python build_exe.py --onefile  :: один exe, старт медленнее
 Внутри сборки:
 
 - `customtkinter` собирается с `--collect-all` (иначе пропадут темы и шрифты);
-- `pystray` получает `--hidden-import pystray._win32` (бэкенд выбирается в рантайме);
-- `config.json`, `logs\`, `history.jsonl`, `models_cache.json` всегда лежат
-  **рядом с exe**, а не внутри временной папки распаковки.
+- `pystray` получает `--hidden-import pystray._win32` (бэкенд выбирается в рантайме).
 
-> `config.json` рядом с exe содержит ваш API-ключ — не выкладывайте сборку целиком
+> `config.json` рядом с exe содержит ваш API-ключ — не выкладывайте сборку
 > в публичный доступ. Для передачи другим используйте `config.example.json`.
 
 ## Проверка модели из консоли

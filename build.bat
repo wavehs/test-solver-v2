@@ -6,9 +6,23 @@ cd /d "%~dp0"
 
 rem ===============================================================
 rem  Сборка AI_Assistant.exe (Windows only)
-rem    build.bat          собрать exe в папку dist\
-rem    build.bat clean    удалить build\ и dist\ перед сборкой
+rem    build.bat             один exe: dist\AI_Assistant.exe
+rem    build.bat clean       то же, но с очисткой build\ и dist\
+rem    build.bat folder      папка dist\AI_Assistant\ (быстрее старт)
+rem    build.bat clean folder
 rem ===============================================================
+
+set "CLEAN="
+set "PYI_ARG=--onefile"
+:parse_args
+if "%~1"=="" goto args_done
+if /i "%~1"=="clean" set "CLEAN=1"
+if /i "%~1"=="folder" set "PYI_ARG=--onedir"
+if /i "%~1"=="onedir" set "PYI_ARG=--onedir"
+if /i "%~1"=="onefile" set "PYI_ARG=--onefile"
+shift
+goto parse_args
+:args_done
 
 echo [1/5] Проверяю Python...
 set "PY="
@@ -59,7 +73,7 @@ if errorlevel 1 (
     if errorlevel 1 goto :fail
 )
 
-if /i "%~1"=="clean" (
+if defined CLEAN (
     echo [4/5] Чищу build\ и dist\ ...
     if exist "build" rmdir /s /q "build"
     if exist "dist" rmdir /s /q "dist"
@@ -69,22 +83,30 @@ if /i "%~1"=="clean" (
 
 echo [5/5] Собираю exe, это занимает 1-3 минуты ...
 echo.
-"%VPY%" build_exe.py
+if defined PYI_ARG (
+    "%VPY%" build_exe.py %PYI_ARG%
+) else (
+    "%VPY%" build_exe.py
+)
 if errorlevel 1 goto :fail
 
 echo.
-if exist "dist\AI_Assistant\AI_Assistant.exe" (
-    for %%F in ("dist\AI_Assistant\AI_Assistant.exe") do echo Готово: %%~fF  ^(%%~zF байт^)
-    echo Папка dist\AI_Assistant - копируйте её целиком ^(exe + _internal + config.json^).
-    echo Запустите dist\AI_Assistant\AI_Assistant.exe.
-    start "" explorer "dist\AI_Assistant"
-    exit /b 0
-)
-if exist "dist\AI_Assistant.exe" (
-    for %%F in ("dist\AI_Assistant.exe") do echo Готово: %%~fF  ^(%%~zF байт^)
-    echo Запустите dist\AI_Assistant.exe.
-    start "" explorer "dist"
-    exit /b 0
+if defined PYI_ARG (
+    if exist "dist\AI_Assistant.exe" (
+        for %%F in ("dist\AI_Assistant.exe") do echo Готово: %%~fF  ^(%%~zF байт^)
+        echo Один файл: dist\AI_Assistant.exe. Рядом автоматически создадутся
+        echo config.json, logs\ и history.jsonl при первом запуске.
+        start "" explorer "dist"
+        exit /b 0
+    )
+) else (
+    if exist "dist\AI_Assistant\AI_Assistant.exe" (
+        for %%F in ("dist\AI_Assistant\AI_Assistant.exe") do echo Готово: %%~fF  ^(%%~zF байт^)
+        echo Папка dist\AI_Assistant - копируйте её целиком ^(exe + _internal + config.json^).
+        echo Запустите dist\AI_Assistant\AI_Assistant.exe.
+        start "" explorer "dist\AI_Assistant"
+        exit /b 0
+    )
 )
 
 echo [ОШИБКА] exe не найден в dist\. Смотрите вывод PyInstaller выше.
