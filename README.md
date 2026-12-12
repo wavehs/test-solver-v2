@@ -34,9 +34,10 @@ copy config.example.json config.json
 python gui_launcher.py
 ```
 
-Альтернатива без Python — взять `AI_Assistant.exe` из артефактов CI (Actions →
-build-windows) и положить рядом `config.json` (или `config.example.json` — при
-первом запуске он станет `config.json`).
+Альтернатива без Python — взять сборку из артефактов CI (Actions →
+build-windows): распакуйте архив и запустите `AI_Assistant\AI_Assistant.exe`.
+Положите рядом свой `config.json` (или оставьте `config.example.json` — при первом
+запуске он станет `config.json`).
 
 ## Ключ OpenCode Zen
 
