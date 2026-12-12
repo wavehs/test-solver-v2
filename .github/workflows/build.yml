@@ -1,64 +1,36 @@
-name: Build Application
+name: build-windows
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: ["main", "master"]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: ["main", "master"]
   workflow_dispatch:
 
 jobs:
-  build-macos:
-    runs-on: macos-latest
-    steps:
-    - uses: actions/checkout@v4
-    
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
-        
-    - name: Install Dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
-        pip install pyinstaller
-        
-    - name: Build Application
-      run: python build_exe.py
-      
-    - name: Zip Application
-      run: |
-        cd dist
-        zip -r AI_Assistant.zip AI_Assistant.app
-      
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: AI_Assistant_macOS
-        path: dist/AI_Assistant.zip
-        
   build-windows:
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
-        
-    - name: Install Dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
-        pip install pyinstaller
-        
-    - name: Build Application
-      run: python build_exe.py
-      
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: AI_Assistant_Windows
-        path: dist/AI_Assistant.exe
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build exe
+        run: python build_exe.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI_Assistant_windows
+          path: |
+            dist/AI_Assistant.exe
+            dist/config.example.json
+          if-no-files-found: error

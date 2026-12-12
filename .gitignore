@@ -25,3 +25,18 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+
+# Локальные данные и секреты: настоящий конфиг в репозиторий не попадает
+config.json
+models_cache.json
+history.jsonl
+*.log
+
+# PyInstaller
+*.spec
+
+# ОС
+.DS_Store
+Thumbs.db
+api_debug.log
+logs/

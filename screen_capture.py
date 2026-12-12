@@ -1,44 +1,98 @@
-import mss
-import mss.tools
-from PIL import Image
+"""Захват экрана: первый монитор → JPEG-байты (quality=85)."""
+
+from __future__ import annotations
+
 import io
 import logging
 
+import mss
+import mss.exception
+from PIL import Image
+
+from config_manager import load_config
+
 logger = logging.getLogger(__name__)
 
-def capture_screen():
-    """
-    Captures the screen and returns the image as bytes (PNG).
-    Resizes the image to max 1024px width for speed if necessary.
-    """
-    with mss.mss() as sct:
-        # Capture the first monitor (all monitors combined usually, or specifically monitor 1)
-        monitor = sct.monitors[1] # Primary monitor
-        logger.debug(f"Capturing monitor: {monitor}")
+JPEG_QUALITY = 85
+DEFAULT_MAX_WIDTH = 1568
+
+
+def _resolve_max_width(max_width: int | None) -> int:
+    """Явный аргумент важнее конфига; мусор и неположительные значения → 1568."""
+    if max_width is not None:
         try:
-            sct_img = sct.grab(monitor)
-        except mss.exception.ScreenShotError as e:
-            logger.error(f"Screen capture failed: {e}. On macOS, ensure Screen Recording permission is granted.")
-            raise e
+            value = int(max_width)
+        except (TypeError, ValueError):
+            value = 0
+        if value > 0:
+            return value
+        logger.warning(
+            "max_width=%r некорректен — использую %s", max_width, DEFAULT_MAX_WIDTH
+        )
+        return DEFAULT_MAX_WIDTH
 
-        # Convert to PIL Image
-        img = Image.frombytes("RGB", sct_img.size, sct_img.bgra, "raw", "BGRX")
-        original_size = img.size
+    try:
+        value = int(load_config().get("max_image_width", DEFAULT_MAX_WIDTH))
+    except (TypeError, ValueError, OSError):
+        value = DEFAULT_MAX_WIDTH
 
-        # Resize if too large to speed up upload/processing
-        max_width = 1024
-        if img.width > max_width:
-            ratio = max_width / img.width
-            new_height = int(img.height * ratio)
-            img = img.resize((max_width, new_height), Image.Resampling.LANCZOS)
-            logger.debug(f"Resized image from {original_size} to {img.size}")
-        else:
-            logger.debug(f"Image size {original_size} is within limits.")
+    if value <= 0:
+        logger.warning(
+            "max_image_width=%r некорректен — использую %s", value, DEFAULT_MAX_WIDTH
+        )
+        return DEFAULT_MAX_WIDTH
+    return value
 
-        # Save to BytesIO
-        img_byte_arr = io.BytesIO()
-        img.save(img_byte_arr, format='PNG')
-        img_byte_arr.seek(0)
-        
-        logger.debug(f"Image captured. Bytes: {img_byte_arr.getbuffer().nbytes}")
-        return img_byte_arr
+
+def capture_screen(max_width: int | None = None) -> bytes:
+    """Снимает первый монитор и возвращает JPEG-байты.
+
+    Args:
+        max_width: максимальная ширина результата в пикселях.
+            По умолчанию берётся ``max_image_width`` из конфига (1568).
+
+    Returns:
+        bytes: содержимое JPEG-файла, готовое к base64/отправке в API.
+
+    Raises:
+        RuntimeError: нет доступа к экрану/монитору (права, Screen Recording,
+            RDP-сессия без дисплея и т.п.).
+    """
+    width_limit = _resolve_max_width(max_width)
+
+    try:
+        with mss.mss() as sct:
+            monitors = sct.monitors
+            if len(monitors) < 2:
+                raise RuntimeError(
+                    "Не удалось захватить экран: не найден ни один монитор. "
+                    "Проверьте подключение дисплея."
+                )
+            logger.debug("Захват монитора: %s", monitors[1])
+            shot = sct.grab(monitors[1])
+    except mss.exception.ScreenShotError as exc:
+        logger.error("Захват экрана не удался: %s", exc)
+        raise RuntimeError(
+            "Не удалось захватить экран: нет прав на запись экрана или монитор "
+            "недоступен. На Windows разрешите приложению доступ к экрану "
+            "(параметры конфиденциальности) и проверьте, что дисплей подключён. "
+            f"Детали: {exc}"
+        ) from exc
+
+    img = Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")
+    original_size = img.size
+
+    if img.width > width_limit:
+        new_height = max(1, int(img.height * (width_limit / img.width)))
+        img = img.resize((width_limit, new_height), Image.Resampling.LANCZOS)
+        logger.debug("Изображение уменьшено %s → %s", original_size, img.size)
+    else:
+        logger.debug("Размер изображения %s в пределах лимита.", original_size)
+
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=JPEG_QUALITY)
+    data = buf.getvalue()
+    logger.debug(
+        "Скриншот готов: %s, JPEG q%d, %d байт", img.size, JPEG_QUALITY, len(data)
+    )
+    return data

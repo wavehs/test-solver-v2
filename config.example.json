@@ -1,0 +1,30 @@
+{
+    "provider": "opencode",
+    "opencode_api_key": "",
+    "opencode_session_id": "",
+    "gemini_api_key": "",
+    "model": "deepseek-v4.1-flash",
+    "accuracy_model": "claude-haiku-5-5",
+    "reasoning_effort": "low",
+    "favorite_models": [
+        "deepseek-v4.1-flash",
+        "hy4-flash",
+        "glm-5.3-flash",
+        "claude-haiku-5-5"
+    ],
+    "trigger_hotkey": "<ctrl>+<alt>+z",
+    "reveal_hotkey": "<alt>",
+    "cycle_model_hotkey": "<ctrl>+<alt>+m",
+    "retry_hotkey": "<ctrl>+<alt>+r",
+    "overlay_position": "Top-Right",
+    "overlay_offset_x": 50,
+    "overlay_offset_y": 20,
+    "overlay_opacity": 0.8,
+    "overlay_size": 12,
+    "overlay_font_size": 12,
+    "overlay_text_color": "#00FF00",
+    "max_image_width": 1568,
+    "max_tokens": 4096,
+    "history_file": "history.jsonl",
+    "log_level": "INFO"
+}
