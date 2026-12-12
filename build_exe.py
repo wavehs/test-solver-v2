@@ -179,7 +179,13 @@ def build(onefile: bool = False) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Собрать AI_Assistant.exe для Windows.")
-    parser.add_argument(
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--onefile",
+        action="store_true",
+        help="собрать один файл dist\\AI_Assistant.exe (по умолчанию)",
+    )
+    mode_group.add_argument(
         "--onedir",
         action="store_true",
         help="собрать папку dist\\AI_Assistant (быстрый старт, много файлов)",

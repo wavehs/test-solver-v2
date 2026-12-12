@@ -91,7 +91,7 @@ if defined PYI_ARG (
 if errorlevel 1 goto :fail
 
 echo.
-if defined PYI_ARG (
+if /i "%PYI_ARG%"=="--onefile" (
     if exist "dist\AI_Assistant.exe" (
         for %%F in ("dist\AI_Assistant.exe") do echo Готово: %%~fF  ^(%%~zF байт^)
         echo Один файл: dist\AI_Assistant.exe. Рядом автоматически создадутся
